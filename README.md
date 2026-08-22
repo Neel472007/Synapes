@@ -1,4 +1,4 @@
-# spnapes
+# synapes
 
 A smart search dropdown that helps users find results quickly.
 
