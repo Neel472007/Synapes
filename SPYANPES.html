@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synapse - Smart Search & Real-Time Typo Detector</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #020617 100%);
+        }
+
+        /* Custom Glassmorphism Styles */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+        }
+
+        .glass-panel-heavy {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .glass-input {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.2s ease-in-out;
+        }
+
+        .glass-input:focus {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(129, 140, 248, 0.6);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.15);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.01);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Text glow effects */
+        .text-glow-indigo {
+            text-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+        }
+        .text-glow-amber {
+            text-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+        }
+
+        /* ---------------------------------------------- */
+        /* Ambient background motion                       */
+        /* ---------------------------------------------- */
+        @keyframes blobDrift1 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33%      { transform: translate(4vw, 3vh) scale(1.08); }
+            66%      { transform: translate(-2vw, 5vh) scale(0.95); }
+        }
+        @keyframes blobDrift2 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33%      { transform: translate(-5vw, -3vh) scale(1.1); }
+            66%      { transform: translate(3vw, -4vh) scale(0.92); }
+        }
+        @keyframes blobDrift3 {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50%      { transform: translate(-46%, -54%) scale(1.15); }
+        }
+        .blob-1 { animation: blobDrift1 22s ease-in-out infinite; }
+        .blob-2 { animation: blobDrift2 26s ease-in-out infinite; }
+        .blob-3 { animation: blobDrift3 18s ease-in-out infinite; }
+
+        /* ---------------------------------------------- */
+        /* Page load entrance animation                    */
+        /* ---------------------------------------------- */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .animate-in {
+            opacity: 0;
+            animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes navDrop {
+            from { opacity: 0; transform: translateY(-14px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .animate-nav { animation: navDrop 0.5s ease forwards; }
+
+        /* ---------------------------------------------- */
+        /* Auth trigger / avatar button                    */
+        /* ---------------------------------------------- */
+        .auth-btn {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .auth-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px -6px rgba(99, 102, 241, 0.5);
+        }
+        .auth-btn:active { transform: translateY(0) scale(0.97); }
+
+        @keyframes avatarPop {
+            0%   { opacity: 0; transform: scale(0.6) translateY(-6px); }
+            60%  { transform: scale(1.08) translateY(0); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .avatar-pop { animation: avatarPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+        @keyframes dropdownOpen {
+            from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .dropdown-open { animation: dropdownOpen 0.18s ease-out forwards; transform-origin: top right; }
+
+        /* ---------------------------------------------- */
+        /* Modal                                           */
+        /* ---------------------------------------------- */
+        #authOverlay {
+            transition: opacity 0.25s ease;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.92) translateY(12px); }
+            to   { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-in { animation: modalIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        @keyframes shakeX {
+            10%, 90% { transform: translateX(-1px); }
+            20%, 80% { transform: translateX(2px); }
+            30%, 50%, 70% { transform: translateX(-4px); }
+            40%, 60% { transform: translateX(4px); }
+        }
+        .shake { animation: shakeX 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+
+        .provider-btn {
+            transition: all 0.2s ease;
+        }
+        .provider-btn:hover {
+            transform: translateY(-1px);
+            border-color: rgba(255,255,255,0.25);
+            background: rgba(255,255,255,0.08);
+        }
+        .provider-btn:active { transform: translateY(0) scale(0.98); }
+
+        /* Google multi-color "G" spinner ring while "authenticating" */
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner-ring {
+            border: 2.5px solid rgba(255,255,255,0.15);
+            border-top-color: #818cf8;
+            border-radius: 9999px;
+            animation: spin 0.7s linear infinite;
+        }
+
+        /* OTP boxes */
+        .otp-box {
+            transition: all 0.15s ease;
+        }
+        .otp-box:focus {
+            border-color: rgba(129, 140, 248, 0.8);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+        .otp-box.filled {
+            border-color: rgba(129, 140, 248, 0.5);
+            background: rgba(99, 102, 241, 0.08);
+        }
+
+        /* Success check draw */
+        .check-circle {
+            stroke-dasharray: 76;
+            stroke-dashoffset: 76;
+            animation: drawCircle 0.5s ease forwards;
+        }
+        .check-mark {
+            stroke-dasharray: 24;
+            stroke-dashoffset: 24;
+            animation: drawCheck 0.3s ease 0.45s forwards;
+        }
+        @keyframes drawCircle { to { stroke-dashoffset: 0; } }
+        @keyframes drawCheck { to { stroke-dashoffset: 0; } }
+
+        /* Step transitions inside modal */
+        .auth-step {
+            transition: opacity 0.2s ease;
+        }
+
+        /* ---------------------------------------------- */
+        /* Toast                                           */
+        /* ---------------------------------------------- */
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(-14px) translateX(-50%); }
+            to   { opacity: 1; transform: translateY(0) translateX(-50%); }
+        }
+        @keyframes toastOut {
+            from { opacity: 1; transform: translateY(0) translateX(-50%); }
+            to   { opacity: 0; transform: translateY(-14px) translateX(-50%); }
+        }
+        .toast-in { animation: toastIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .toast-out { animation: toastOut 0.25s ease forwards; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.001ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.001ms !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 relative overflow-x-hidden pb-12">
+
+    <!-- Glowing Background Elements -->
+    <div class="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-indigo-600/10 rounded-full filter blur-[120px] pointer-events-none blob-1"></div>
+    <div class="absolute bottom-[20%] right-[-10%] w-[60vw] h-[60vw] bg-purple-600/10 rounded-full filter blur-[150px] pointer-events-none blob-2"></div>
+    <div class="absolute top-[40%] left-[30%] w-[40vw] h-[40vw] bg-teal-600/5 rounded-full filter blur-[100px] pointer-events-none blob-3"></div>
+
+    <!-- Toast container -->
+    <div id="toastContainer" class="fixed top-5 left-1/2 z-[60] pointer-events-none"></div>
+
+    <!-- Header Navigation -->
+    <nav class="sticky top-0 z-40 w-full glass-panel border-b border-white/5 py-4 px-6 md:px-12 mb-8 animate-nav">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+                    <i class="bi bi-cpu text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-indigo-200 to-indigo-400 bg-clip-text text-transparent">SYNAPSE</h1>
+                    <p class="text-[10px] uppercase tracking-widest text-indigo-300/80 font-bold">Search Engine & Spell Intelligence</p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-4">
+                <span class="hidden md:inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse mr-2"></span>
+                    Live Engine Active
+                </span>
+                <span class="hidden lg:inline text-xs text-slate-400 border border-white/10 px-3 py-1 rounded-lg bg-white/5 font-mono">
+                    v1.2.0 • HACKATHON
+                </span>
+
+                <!-- Auth Area: swaps between Sign In button and User Avatar -->
+                <div id="authArea" class="relative">
+                    <!-- Signed OUT state -->
+                    <button
+                        id="signInTriggerBtn"
+                        class="auth-btn flex items-center space-x-2 px-4 py-2 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 text-white text-sm font-bold shadow-md shadow-indigo-500/20 border border-indigo-400/30"
+                    >
+                        <i class="bi bi-box-arrow-in-right"></i>
+                        <span>Sign In</span>
+                    </button>
+
+                    <!-- Signed IN state (hidden by default) -->
+                    <div id="userProfileArea" class="hidden">
+                        <button id="userAvatarBtn" class="auth-btn flex items-center space-x-2 pl-1.5 pr-3 py-1.5 rounded-xl bg-white/5 border border-white/10 hover:border-white/20">
+                            <span id="userAvatarBadge" class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500 to-teal-400 flex items-center justify-center text-xs font-extrabold text-white shrink-0">--</span>
+                            <span class="hidden sm:flex flex-col items-start leading-tight">
+                                <span id="userNameLabel" class="text-xs font-bold text-white">User</span>
+                                <span id="userMethodLabel" class="text-[10px] text-slate-400">Signed in</span>
+                            </span>
+                            <i class="bi bi-chevron-down text-[10px] text-slate-400 ml-1"></i>
+                        </button>
+
+                        <!-- Dropdown -->
+                        <div id="userDropdown" class="hidden dropdown-open absolute right-0 mt-2 w-48 glass-panel-heavy rounded-xl p-1.5 shadow-2xl z-50">
+                            <div class="px-3 py-2 border-b border-white/5 mb-1">
+                                <p id="dropdownName" class="text-xs font-bold text-white truncate">User</p>
+                                <p id="dropdownDetail" class="text-[10px] text-slate-400 truncate">-</p>
+                            </div>
+                            <button id="logoutBtn" class="w-full flex items-center space-x-2 px-3 py-2 rounded-lg text-xs font-semibold text-rose-300 hover:bg-rose-500/10 transition-colors">
+                                <i class="bi bi-box-arrow-right"></i>
+                                <span>Log out</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Workspace Dashboard Grid -->
+    <main class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+        <!-- Left Side: Interactive Search Hub (Columns 1 to 7) -->
+        <section class="lg:col-span-7 space-y-6">
+
+            <!-- Real-time Input Card -->
+            <div class="glass-panel rounded-2xl p-6 md:p-8 relative shadow-2xl animate-in" style="animation-delay: 0.05s;">
+                <div class="absolute top-4 right-4 flex items-center space-x-2">
+                    <span class="text-[11px] font-bold tracking-wider text-slate-400/80 uppercase">Interactive Input</span>
+                </div>
+
+                <h2 class="text-lg font-bold text-white mb-4 flex items-center space-x-2">
+                    <i class="bi bi-search text-indigo-400"></i>
+                    <span>Execute Intelligent Search</span>
+                </h2>
+
+                <div class="relative">
+                    <!-- Dynamic Search Box input -->
+                    <input
+                        type="text"
+                        id="searchInput"
+                        autocomplete="off"
+                        class="w-full h-14 pl-12 pr-12 rounded-xl glass-input text-white text-lg font-medium placeholder-slate-400/60 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        placeholder="Type any word or phrase..."
+                        aria-label="Smart Search Input"
+                    >
+                    <div class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                        <i class="bi bi-search text-xl" id="searchIcon"></i>
+                    </div>
+                    <!-- Clear Button -->
+                    <button
+                        id="clearSearchBtn"
+                        class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white hover:scale-110 active:scale-95 transition-all hidden"
+                        title="Clear Input (Esc)"
+                    >
+                        <i class="bi bi-x-circle-fill text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- Input Stream Mirror -->
+                <div class="mt-3 flex items-center justify-between text-xs text-slate-400/95 bg-black/25 px-3 py-2 rounded-lg border border-white/5 font-mono overflow-hidden">
+                    <div class="truncate flex items-center">
+                        <span class="text-indigo-400 mr-2">Active Buffer:</span>
+                        <span id="textMirror" class="text-slate-200 italic font-semibold">Empty Buffer</span>
+                    </div>
+                    <span id="inputCharCount" class="ml-4 shrink-0 text-slate-500">0 chars</span>
+                </div>
+
+                <!-- Live Diagnostics Grid -->
+                <div class="grid grid-cols-3 gap-3 mt-5">
+                    <div class="bg-white/5 border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center text-center">
+                        <span class="text-[10px] text-slate-400 uppercase font-semibold">Priority Strategy</span>
+                        <span id="statStrategy" class="text-xs font-bold text-indigo-300 mt-1 truncate max-w-full">Idle</span>
+                    </div>
+                    <div class="bg-white/5 border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center text-center">
+                        <span class="text-[10px] text-slate-400 uppercase font-semibold">Time Spent</span>
+                        <span id="statTime" class="text-xs font-bold text-teal-300 mt-1">0.0 ms</span>
+                    </div>
+                    <div class="bg-white/5 border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center text-center">
+                        <span class="text-[10px] text-slate-400 uppercase font-semibold">Engine State</span>
+                        <span id="statSystem" class="text-xs font-bold text-emerald-300 mt-1">Optimal</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Spell-check / Suggestions Feedback Banner -->
+            <div id="correctionBanner" class="hidden glass-panel-heavy rounded-2xl p-5 border-amber-500/30 shadow-[0_0_30px_rgba(245,158,11,0.1)] relative overflow-hidden transition-all duration-300">
+                <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-amber-500/10 rounded-full blur-xl"></div>
+                <div class="flex items-start space-x-4">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
+                        <i class="bi bi-exclamation-triangle-fill text-lg animate-bounce"></i>
+                    </div>
+                    <div class="flex-grow min-w-0">
+                        <h4 class="text-sm font-extrabold text-amber-300 uppercase tracking-wider mb-0.5">Spelling Anomaly Detected</h4>
+                        <p class="text-xs text-slate-300">
+                            The word you entered (<span id="typoWord" class="font-bold underline text-amber-200"></span>) is not in our dictionary.
+                        </p>
+                        <div class="mt-3 flex flex-wrap items-center gap-2">
+                            <span class="text-xs text-slate-400">Did you mean:</span>
+                            <button
+                                id="suggestionBtn"
+                                class="px-3 py-1.5 text-xs font-extrabold bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg flex items-center space-x-1.5 transition-all shadow-md shadow-indigo-500/20 active:scale-95 border border-indigo-400/30"
+                                aria-label="Accept Spelling Correction"
+                            >
+                                <span id="suggestionLabel" class="font-bold"></span>
+                                <kbd class="bg-indigo-700 px-1 py-0.5 rounded text-[10px] text-indigo-100 font-mono ml-1">Enter</kbd>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Matches List UI -->
+            <div class="glass-panel rounded-2xl p-6 md:p-8 space-y-4 animate-in" style="animation-delay: 0.15s;">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-md font-bold text-white flex items-center space-x-2">
+                        <i class="bi bi-lightning-charge text-teal-400"></i>
+                        <span>Live Engine Matches</span>
+                        <span id="matchCountBadge" class="ml-2 px-2 py-0.5 text-xs rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">0 matches</span>
+                    </h3>
+                    <div class="flex items-center space-x-2 text-xs text-slate-400">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+                        <span class="font-mono">Match Priority System</span>
+                    </div>
+                </div>
+
+                <!-- List Wrapper Container -->
+                <div id="resultsWrapper" class="space-y-3 min-h-[200px]" role="region" aria-live="polite">
+                    <!-- Default State (Empty input) -->
+                    <div id="defaultState" class="flex flex-col items-center justify-center text-center py-10 px-4">
+                        <div class="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center mb-4 text-slate-400 border border-white/5">
+                            <i class="bi bi-keyboard text-3xl"></i>
+                        </div>
+                        <h4 class="text-base font-bold text-slate-200">Awaiting Search Input</h4>
+                        <p class="text-xs text-slate-400 max-w-sm mt-1">Start typing above to activate live index search, rank variations, and trigger automatic error correction logic.</p>
+                    </div>
+
+                    <!-- No Results State (Input with no results and no easy typo matches) -->
+                    <div id="noResultsState" class="hidden flex flex-col items-center justify-center text-center py-10 px-4">
+                        <div class="w-16 h-16 rounded-2xl bg-rose-500/10 flex items-center justify-center mb-4 text-rose-400 border border-rose-500/20">
+                            <i class="bi bi-search-heart text-3xl"></i>
+                        </div>
+                        <h4 class="text-base font-bold text-rose-300">No Match Criteria Met</h4>
+                        <p class="text-xs text-slate-400 max-w-md mt-1">
+                            The text <strong id="noResultTerm" class="text-slate-200"></strong> did not match any prefix, substring, or 1-character edit distance candidates in our active dictionary.
+                        </p>
+                        <button
+                            id="quickAddNoResultBtn"
+                            class="mt-4 px-4 py-2 text-xs font-bold text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-xl transition-all"
+                        >
+                            Quick Add to Dictionary
+                        </button>
+                    </div>
+
+                    <!-- Populated results will go here dynamically -->
+                    <div id="matchesContainer" class="hidden space-y-3"></div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Side: Developer Dashboard & Interactive Settings (Columns 8 to 12) -->
+        <section class="lg:col-span-5 space-y-6">
+
+            <!-- Quick Demo Controller Presets (High Value for Judges!) -->
+            <div class="glass-panel rounded-2xl p-6 relative overflow-hidden animate-in" style="animation-delay: 0.1s;">
+                <div class="absolute top-4 right-4 flex items-center space-x-2">
+                    <span class="text-[10px] font-bold tracking-wider text-slate-400/80 uppercase">Demo Bench</span>
+                </div>
+
+                <h3 class="text-sm font-extrabold uppercase tracking-wider text-indigo-300/90 mb-4 flex items-center space-x-2">
+                    <i class="bi bi-play-circle text-indigo-400"></i>
+                    <span>Quick Play Scenarios</span>
+                </h3>
+
+                <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+                    Click any scenario below to immediately mock correct, partial, or mistyped searches.
+                </p>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button
+                        onclick="loadPreset('a')"
+                        class="p-2.5 text-left text-xs bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl transition-all group"
+                    >
+                        <div class="font-bold text-white group-hover:text-indigo-300">Type "a"</div>
+                        <div class="text-[10px] text-slate-400 truncate mt-0.5">Valid partial. Multi matches.</div>
+                    </button>
+                    <button
+                        onclick="loadPreset('app')"
+                        class="p-2.5 text-left text-xs bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl transition-all group"
+                    >
+                        <div class="font-bold text-white group-hover:text-indigo-300">Type "app"</div>
+                        <div class="text-[10px] text-slate-400 truncate mt-0.5">Prefix / Substring mix.</div>
+                    </button>
+                    <button
+                        onclick="loadPreset('aple')"
+                        class="p-2.5 text-left text-xs bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl transition-all group"
+                    >
+                        <div class="font-bold text-amber-300 group-hover:text-amber-200">Type "aple"</div>
+                        <div class="text-[10px] text-slate-400 truncate mt-0.5">Typo: suggests Apple.</div>
+                    </button>
+                    <button
+                        onclick="loadPreset('githb')"
+                        class="p-2.5 text-left text-xs bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl transition-all group"
+                    >
+                        <div class="font-bold text-amber-300 group-hover:text-amber-200">Type "githb"</div>
+                        <div class="text-[10px] text-slate-400 truncate mt-0.5">Typo: suggests GitHub.</div>
+                    </button>
+                    <button
+                        onclick="loadPreset('gram')"
+                        class="p-2.5 text-left text-xs bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl transition-all group"
+                    >
+                        <div class="font-bold text-white group-hover:text-indigo-300">Type "gram"</div>
+                        <div class="text-[10px] text-slate-400 truncate mt-0.5">Strict Substring demo.</div>
+                    </button>
+                    <button
+                        onclick="loadPreset('xyz')"
+                        class="p-2.5 text-left text-xs bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl transition-all group"
+                    >
+                        <div class="font-bold text-slate-300 group-hover:text-white">Type "xyz"</div>
+                        <div class="text-[10px] text-slate-400 truncate mt-0.5">No results scenario.</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Dictionary Manager -->
+            <div class="glass-panel rounded-2xl p-6 space-y-4 animate-in" style="animation-delay: 0.2s;">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-extrabold uppercase tracking-wider text-indigo-300/90 flex items-center space-x-2">
+                            <i class="bi bi-database text-indigo-400"></i>
+                            <span>Engine Dictionary</span>
+                        </h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Dynamic word index lookup dictionary</p>
+                    </div>
+                    <span id="dictCount" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">0 Words</span>
+                </div>
+
+                <!-- Quick Add Input -->
+                <form id="addWordForm" class="flex gap-2">
+                    <input
+                        type="text"
+                        id="newWordInput"
+                        class="flex-grow px-3 py-2 text-xs rounded-lg glass-input text-white focus:outline-none placeholder-slate-500"
+                        placeholder="Add word to dictionary..."
+                        aria-label="Add custom word to search dictionary"
+                        required
+                    >
+                    <button
+                        type="submit"
+                        class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-xs text-white rounded-lg font-bold flex items-center space-x-1 shrink-0 transition-all border border-indigo-500/30"
+                    >
+                        <i class="bi bi-plus-lg"></i>
+                        <span>Add</span>
+                    </button>
+                </form>
+
+                <!-- Dictionary Tags Container -->
+                <div class="border-t border-white/5 pt-3">
+                    <div id="dictTagsContainer" class="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto pr-1">
+                        <!-- Instantiated via Javascript -->
+                    </div>
+                </div>
+
+                <!-- Dictionary controls -->
+                <div class="flex justify-between items-center text-[10px] text-slate-400 pt-2 border-t border-white/5">
+                    <span>Duplicates are filtered</span>
+                    <button
+                        type="button"
+                        onclick="resetDictionary()"
+                        class="text-indigo-400 hover:text-indigo-300 underline bg-transparent border-0 cursor-pointer"
+                    >
+                        Reset to Default
+                    </button>
+                </div>
+            </div>
+
+            <!-- Algorithm Priority & Details (Heuristics Visualization) -->
+            <div class="glass-panel rounded-2xl p-6 space-y-4 animate-in" style="animation-delay: 0.28s;">
+                <h3 class="text-sm font-extrabold uppercase tracking-wider text-indigo-300/90 flex items-center space-x-2">
+                    <i class="bi bi-bar-chart-steps text-indigo-400"></i>
+                    <span>Prioritization Engine</span>
+                </h3>
+
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Synapse employs strict heuristic search priority rankings to provide contextual accuracy while preventing noise during fast typing.
+                </p>
+
+                <div class="space-y-3">
+                    <!-- Rule 1: Prefix Match -->
+                    <div class="p-3 rounded-xl bg-white/5 border-l-4 border-indigo-500 flex items-start space-x-3 text-xs">
+                        <span class="w-5 h-5 rounded-full bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center font-bold text-indigo-300 shrink-0 mt-0.5">1</span>
+                        <div>
+                            <h4 class="font-extrabold text-white">Prefix Matching (Highest Priority)</h4>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Matches beginning with search string. E.g., <span class="text-indigo-300">app</span> &rarr; <span class="underline">App</span>le, <span class="underline">App</span>lication</p>
+                        </div>
+                    </div>
+
+                    <!-- Rule 2: Substring Match -->
+                    <div class="p-3 rounded-xl bg-white/5 border-l-4 border-teal-500 flex items-start space-x-3 text-xs">
+                        <span class="w-5 h-5 rounded-full bg-teal-500/20 border border-teal-500/30 flex items-center justify-center font-bold text-teal-300 shrink-0 mt-0.5">2</span>
+                        <div>
+                            <h4 class="font-extrabold text-white">Substring Matching (Medium Priority)</h4>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Contains lookup string inside. E.g., <span class="text-teal-300">gram</span> &rarr; Insta<span class="underline">gram</span>, Tele<span class="underline">gram</span></p>
+                        </div>
+                    </div>
+
+                    <!-- Rule 3: Levenshtein Distance Typo Detection -->
+                    <div class="p-3 rounded-xl bg-white/5 border-l-4 border-amber-500 flex items-start space-x-3 text-xs">
+                        <span class="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-500/30 flex items-center justify-center font-bold text-amber-300 shrink-0 mt-0.5">3</span>
+                        <div>
+                            <h4 class="font-extrabold text-white">One-Character Typo (Low Priority)</h4>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Triggered when direct match is zero. Resolves Insertion, Deletion, and Substitution edit distance of exactly 1.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- ==================================================== -->
+    <!-- Auth Modal: Sign in with Google / Phone Number         -->
+    <!-- ==================================================== -->
+    <div id="authOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+        <div id="authModal" class="modal-in glass-panel-heavy w-full max-w-sm rounded-2xl p-7 relative shadow-2xl">
+
+            <button id="closeAuthBtn" class="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors" aria-label="Close sign in dialog">
+                <i class="bi bi-x-lg"></i>
+            </button>
+
+            <!-- STEP 1: Choose provider -->
+            <div id="authStepChoose" class="auth-step">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 mb-4">
+                    <i class="bi bi-shield-lock text-white text-xl"></i>
+                </div>
+                <h3 class="text-xl font-extrabold text-white">Sign in to Synapse</h3>
+                <p class="text-xs text-slate-400 mt-1 mb-6">Save your dictionary and search history across sessions.</p>
+
+                <div class="space-y-3">
+                    <!-- Google -->
+                    <button id="googleAuthBtn" class="provider-btn w-full flex items-center justify-center gap-3 h-12 rounded-xl bg-white text-slate-800 font-bold text-sm border border-white/10">
+                        <svg width="18" height="18" viewBox="0 0 48 48" class="shrink-0">
+                            <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.9 32.4 29.4 35.5 24 35.5c-6.9 0-12.5-5.6-12.5-12.5S17.1 10.5 24 10.5c3.1 0 6 .1 8.2 2.2l6-6C34.9 3.4 29.7 1.5 24 1.5 11.8 1.5 1.5 11.8 1.5 24S11.8 46.5 24 46.5 46.5 36.2 46.5 24c0-1.2-.1-2.4-.3-3.5z"></path>
+                            <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 16 18.9 13.5 24 13.5c3.1 0 6 1.1 8.2 3.2l6-6C34.9 7.4 29.7 5.5 24 5.5c-7.5 0-14 4.2-17.7 9.2z"></path>
+                            <path fill="#4CAF50" d="M24 46.5c5.6 0 10.7-1.9 14.6-5.2l-6.7-5.7c-2.1 1.5-4.8 2.4-7.9 2.4-5.3 0-9.9-3.1-11.6-7.7l-6.6 5.1C9.9 41.9 16.4 46.5 24 46.5z"></path>
+                            <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-1 3-3.4 5.6-6.9 7.1l6.7 5.7C39.5 37.4 43.5 31.5 43.5 24c0-1.2-.1-2.4-.3-3.5z"></path>
+                        </svg>
+                        <span id="googleAuthLabel">Continue with Google</span>
+                        <span id="googleSpinner" class="hidden w-4 h-4 spinner-ring"></span>
+                    </button>
+
+                    <div class="flex items-center gap-3 py-1">
+                        <div class="h-px flex-1 bg-white/10"></div>
+                        <span class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">or</span>
+                        <div class="h-px flex-1 bg-white/10"></div>
+                    </div>
+
+                    <!-- Phone -->
+                    <button id="phoneAuthBtn" class="provider-btn w-full flex items-center justify-center gap-3 h-12 rounded-xl bg-white/5 text-white font-bold text-sm border border-white/10">
+                        <i class="bi bi-phone text-teal-300 text-lg"></i>
+                        <span>Continue with Phone Number</span>
+                    </button>
+                </div>
+
+                <p class="text-[10px] text-slate-500 mt-6 text-center leading-relaxed">
+                    This is a front-end demo — no real authentication provider is contacted.
+                </p>
+            </div>
+
+            <!-- STEP 2: Phone number entry -->
+            <div id="authStepPhone" class="auth-step hidden">
+                <button id="backToChooseBtn" class="text-slate-400 hover:text-white text-xs flex items-center gap-1 mb-4">
+                    <i class="bi bi-arrow-left"></i> Back
+                </button>
+                <div class="w-12 h-12 rounded-xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center mb-4">
+                    <i class="bi bi-phone text-teal-300 text-xl"></i>
+                </div>
+                <h3 class="text-xl font-extrabold text-white">Enter your phone number</h3>
+                <p class="text-xs text-slate-400 mt-1 mb-5">We'll send a 6-digit verification code.</p>
+
+                <div class="flex gap-2">
+                    <div class="flex items-center px-3 rounded-xl glass-input text-sm font-bold text-slate-300 shrink-0">+91</div>
+                    <input
+                        id="phoneNumberInput"
+                        type="tel"
+                        inputmode="numeric"
+                        maxlength="10"
+                        placeholder="98765 43210"
+                        class="flex-grow h-12 px-4 rounded-xl glass-input text-white text-sm font-semibold placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        aria-label="Phone number"
+                    >
+                </div>
+                <p id="phoneError" class="hidden text-[11px] text-rose-400 mt-2">Enter a valid 10-digit mobile number.</p>
+
+                <button id="sendOtpBtn" class="mt-5 w-full h-12 rounded-xl bg-teal-500 hover:bg-teal-400 active:scale-[0.98] text-slate-950 font-extrabold text-sm transition-all flex items-center justify-center gap-2">
+                    <span>Send Code</span>
+                    <i class="bi bi-arrow-right"></i>
+                </button>
+            </div>
+
+            <!-- STEP 3: OTP entry -->
+            <div id="authStepOtp" class="auth-step hidden">
+                <button id="backToPhoneBtn" class="text-slate-400 hover:text-white text-xs flex items-center gap-1 mb-4">
+                    <i class="bi bi-arrow-left"></i> Back
+                </button>
+                <div class="w-12 h-12 rounded-xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center mb-4">
+                    <i class="bi bi-shield-check text-teal-300 text-xl"></i>
+                </div>
+                <h3 class="text-xl font-extrabold text-white">Verify your number</h3>
+                <p class="text-xs text-slate-400 mt-1 mb-5">Code sent to <span id="otpPhoneDisplay" class="text-slate-200 font-semibold">+91 XXXXXXXXXX</span></p>
+
+                <div id="otpBoxes" class="flex justify-between gap-2">
+                    <input class="otp-box w-full h-12 text-center text-lg font-extrabold rounded-xl glass-input text-white focus:outline-none" maxlength="1" inputmode="numeric" data-otp-index="0">
+                    <input class="otp-box w-full h-12 text-center text-lg font-extrabold rounded-xl glass-input text-white focus:outline-none" maxlength="1" inputmode="numeric" data-otp-index="1">
+                    <input class="otp-box w-full h-12 text-center text-lg font-extrabold rounded-xl glass-input text-white focus:outline-none" maxlength="1" inputmode="numeric" data-otp-index="2">
+                    <input class="otp-box w-full h-12 text-center text-lg font-extrabold rounded-xl glass-input text-white focus:outline-none" maxlength="1" inputmode="numeric" data-otp-index="3">
+                    <input class="otp-box w-full h-12 text-center text-lg font-extrabold rounded-xl glass-input text-white focus:outline-none" maxlength="1" inputmode="numeric" data-otp-index="4">
+                    <input class="otp-box w-full h-12 text-center text-lg font-extrabold rounded-xl glass-input text-white focus:outline-none" maxlength="1" inputmode="numeric" data-otp-index="5">
+                </div>
+                <p id="otpError" class="hidden text-[11px] text-rose-400 mt-3">Please fill in all 6 digits.</p>
+
+                <button id="verifyOtpBtn" class="mt-5 w-full h-12 rounded-xl bg-indigo-500 hover:bg-indigo-400 active:scale-[0.98] text-white font-extrabold text-sm transition-all flex items-center justify-center gap-2">
+                    <span id="verifyOtpLabel">Verify & Continue</span>
+                    <span id="verifySpinner" class="hidden w-4 h-4 spinner-ring"></span>
+                </button>
+
+                <p class="text-[11px] text-slate-400 mt-4 text-center">
+                    Didn't get it? <button id="resendOtpBtn" class="text-indigo-300 font-bold hover:text-indigo-200" disabled>Resend in <span id="resendCounter">30</span>s</button>
+                </p>
+            </div>
+
+            <!-- STEP 4: Success -->
+            <div id="authStepSuccess" class="auth-step hidden text-center py-4">
+                <svg class="mx-auto mb-4" width="72" height="72" viewBox="0 0 76 76">
+                    <circle class="check-circle" cx="38" cy="38" r="34" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round"></circle>
+                    <polyline class="check-mark" points="22,40 33,50 55,26" fill="none" stroke="#34d399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                </svg>
+                <h3 class="text-lg font-extrabold text-white">You're signed in!</h3>
+                <p id="successSubtext" class="text-xs text-slate-400 mt-1">Welcome back.</p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- App Scripts: Core Engine Logic and Interactive Functionality -->
+    <script>
+        // Default Dataset configured as starting dictionary
+        const DEFAULTS = [
+            "Apple", "Application", "Pineapple", "Instagram", "Telegram",
+            "GitHub", "Google", "Facebook", "Microsoft", "Amazon",
+            "YouTube", "LinkedIn", "Netflix", "Spotify", "Twitter",
+            "Adobe", "Figma", "Tailwind", "JavaScript", "Python"
+        ];
+
+        // Reactive App State
+        let dictionarySet = new Set(DEFAULTS);
+        let activeSuggestion = null;
+        let selectedResultIndex = -1;
+
+        // Dom Elements Cached
+        const searchInput = document.getElementById('searchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const textMirror = document.getElementById('textMirror');
+        const inputCharCount = document.getElementById('inputCharCount');
+
+        // Match States
+        const matchesContainer = document.getElementById('matchesContainer');
+        const defaultState = document.getElementById('defaultState');
+        const noResultsState = document.getElementById('noResultsState');
+        const noResultTerm = document.getElementById('noResultTerm');
+        const quickAddNoResultBtn = document.getElementById('quickAddNoResultBtn');
+        const matchCountBadge = document.getElementById('matchCountBadge');
+
+        // Diagnostics Elements
+        const statStrategy = document.getElementById('statStrategy');
+        const statTime = document.getElementById('statTime');
+        const statSystem = document.getElementById('statSystem');
+        const searchIcon = document.getElementById('searchIcon');
+
+        // Correction Banner elements
+        const correctionBanner = document.getElementById('correctionBanner');
+        const typoWord = document.getElementById('typoWord');
+        const suggestionBtn = document.getElementById('suggestionBtn');
+        const suggestionLabel = document.getElementById('suggestionLabel');
+
+        // Dictionary elements
+        const addWordForm = document.getElementById('addWordForm');
+        const newWordInput = document.getElementById('newWordInput');
+        const dictTagsContainer = document.getElementById('dictTagsContainer');
+        const dictCount = document.getElementById('dictCount');
+
+        // ----------------------------------------------------
+        // Search & Spell Intelligence Logic Module
+        // ----------------------------------------------------
+
+        /**
+         * Standard Levenshtein Distance Algorithm (Edit Distance)
+         * Calculates character insertions, deletions, or substitutions required to morph string A to B.
+         */
+        function calculateLevenshtein(a, b) {
+            a = a.toLowerCase();
+            b = b.toLowerCase();
+            const matrix = [];
+
+            for (let i = 0; i <= b.length; i++) {
+                matrix[i] = [i];
+            }
+            for (let j = 0; j <= a.length; j++) {
+                matrix[0][j] = j;
+            }
+
+            for (let i = 1; i <= b.length; i++) {
+                for (let j = 1; j <= a.length; j++) {
+                    if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                        matrix[i][j] = matrix[i - 1][j - 1];
+                    } else {
+                        matrix[i][j] = Math.min(
+                            matrix[i - 1][j - 1] + 1, // Substitution
+                            matrix[i][j - 1] + 1,     // Insertion
+                            matrix[i - 1][j] + 1      // Deletion
+                        );
+                    }
+                }
+            }
+            return matrix[b.length][a.length];
+        }
+
+        /**
+         * Escape special HTML chars to safely render text to screens without cross-site-scripting (XSS) issues.
+         */
+        function escapeHTML(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        /**
+         * Highlighter for matches: Wraps matching segments in sleek styling tags.
+         */
+        function highlightMatch(word, query) {
+            const escapedWord = escapeHTML(word);
+            if (!query) return escapedWord;
+
+            const escapedQuery = escapeHTML(query.toLowerCase());
+            const idx = escapedWord.toLowerCase().indexOf(escapedQuery);
+
+            if (idx === -1) return escapedWord;
+
+            // Split on match indices
+            const before = escapedWord.substring(0, idx);
+            const match = escapedWord.substring(idx, idx + query.length);
+            const after = escapedWord.substring(idx + query.length);
+
+            return `${before}<span class="bg-indigo-500/30 text-indigo-200 border-b-2 border-indigo-400 font-bold px-0.5 rounded-sm">${match}</span>${after}`;
+        }
+
+        /**
+         * Synchronizes dynamic UI rendering of dictionary list
+         */
+        function updateDictionaryUI() {
+            const sortedArray = Array.from(dictionarySet).sort();
+            dictTagsContainer.innerHTML = '';
+            dictCount.textContent = `${sortedArray.length} Words`;
+
+            sortedArray.forEach(word => {
+                const badge = document.createElement('div');
+                badge.className = "flex items-center space-x-1.5 px-2.5 py-1 text-xs bg-white/5 hover:bg-white/10 rounded-lg text-slate-300 border border-white/5 hover:border-white/10 transition-all";
+                badge.innerHTML = `
+                    <span>${escapeHTML(word)}</span>
+                    <button type="button" class="text-slate-500 hover:text-rose-400 transition-colors ml-1" onclick="removeDictionaryWord('${escapeHTML(word)}')" aria-label="Remove word">
+                        <i class="bi bi-x-circle-fill"></i>
+                    </button>
+                `;
+                dictTagsContainer.appendChild(badge);
+            });
+        }
+
+        /**
+         * Remove word from Active Dictionary State
+         */
+        function removeDictionaryWord(word) {
+            dictionarySet.delete(word);
+            updateDictionaryUI();
+            executeSmartSearch();
+        }
+
+        /**
+         * Reset local active dictionary to initial list
+         */
+        function resetDictionary() {
+            dictionarySet = new Set(DEFAULTS);
+            updateDictionaryUI();
+            executeSmartSearch();
+        }
+
+        /**
+         * Process and execute Smart Search Logic
+         */
+        function executeSmartSearch() {
+            const startTime = performance.now();
+
+            // Normalize inputs
+            const rawValue = searchInput.value;
+            const query = rawValue.trim().toLowerCase().replace(/\s+/g, ' ');
+
+            // UI Diagnostics feedback
+            textMirror.textContent = rawValue ? rawValue : "Empty Buffer";
+            inputCharCount.textContent = `${rawValue.length} char${rawValue.length === 1 ? '' : 's'}`;
+
+            // Reveal Clear Button when input exists
+            if (rawValue) {
+                clearSearchBtn.classList.remove('hidden');
+                searchIcon.classList.remove('bi-search');
+                searchIcon.classList.add('bi-lightning-fill', 'text-indigo-400', 'animate-pulse');
+            } else {
+                clearSearchBtn.classList.add('hidden');
+                searchIcon.classList.remove('bi-lightning-fill', 'text-indigo-400', 'animate-pulse');
+                searchIcon.classList.add('bi-search');
+            }
+
+            // Return to Default state when query string is empty
+            if (!query) {
+                matchesContainer.classList.add('hidden');
+                noResultsState.classList.add('hidden');
+                correctionBanner.classList.add('hidden');
+                defaultState.classList.remove('hidden');
+
+                statStrategy.textContent = "Idle";
+                statTime.textContent = "0.0 ms";
+                activeSuggestion = null;
+                selectedResultIndex = -1;
+                matchCountBadge.textContent = "0 matches";
+                return;
+            }
+
+            // Lists to hold candidate match objects with priority metrics
+            const prefixMatches = [];
+            const substringMatches = [];
+            const typoMatches = [];
+
+            const currentDictionary = Array.from(dictionarySet);
+
+            // 1. Evaluate Direct Prefix and Substring Matches
+            currentDictionary.forEach(word => {
+                const normWord = word.toLowerCase();
+                if (normWord.startsWith(query)) {
+                    prefixMatches.push({ word, type: 'prefix' });
+                } else if (normWord.includes(query)) {
+                    substringMatches.push({ word, type: 'substring' });
+                }
+            });
+
+            const hasDirectMatch = (prefixMatches.length > 0 || substringMatches.length > 0);
+
+            // 2. Evaluate Typos (Edit distance exactly 1) ONLY when there is absolutely NO prefix/substring match
+            // This is key to avoid false error reports while partials "a", "ap", "appl" are being typed!
+            if (!hasDirectMatch) {
+                currentDictionary.forEach(word => {
+                    const dist = calculateLevenshtein(query, word);
+                    if (dist === 1) {
+                        typoMatches.push({ word, distance: 1 });
+                    }
+                });
+            }
+
+            // Choose Best Suggestion candidate from Levenshtein if found
+            if (typoMatches.length > 0) {
+                // Select first matching typo
+                activeSuggestion = typoMatches[0].word;
+            } else {
+                activeSuggestion = null;
+            }
+
+            // 3. Construct ranked results according to rules
+            // Order: Prefix Match -> Substring Match -> Typo Match (Edit Distance 1)
+            let rankedMatches = [];
+            let strategyUsed = "Direct Search";
+
+            if (hasDirectMatch) {
+                rankedMatches = [...prefixMatches, ...substringMatches];
+                strategyUsed = prefixMatches.length > 0 ? "Prefix Dominant" : "Substring Match";
+                correctionBanner.classList.add('hidden'); // Hide any previous error banners
+            } else if (typoMatches.length > 0) {
+                // If there's a typo, optionally present the spelling suggestion
+                rankedMatches = typoMatches.map(item => ({ word: item.word, type: 'typo' }));
+                strategyUsed = "Levenshtein Suggestion";
+
+                // Show Correction Banner
+                typoWord.textContent = rawValue;
+                suggestionLabel.textContent = activeSuggestion;
+                correctionBanner.classList.remove('hidden');
+            } else {
+                // Absolutely no matches anywhere
+                strategyUsed = "No Match Found";
+                correctionBanner.classList.add('hidden');
+            }
+
+            // 4. Render output results lists to DOM
+            renderResultsList(rankedMatches, query);
+
+            // Record execution time
+            const endTime = performance.now();
+            const elapsed = (endTime - startTime).toFixed(1);
+
+            statStrategy.textContent = strategyUsed;
+            statTime.textContent = `${elapsed} ms`;
+            selectedResultIndex = -1; // Reset navigation index
+        }
+
+        /**
+         * Render Search Result Card items into container list
+         */
+        function renderResultsList(matches, query) {
+            matchesContainer.innerHTML = '';
+            matchCountBadge.textContent = `${matches.length} match${matches.length === 1 ? '' : 'es'}`;
+
+            if (matches.length === 0) {
+                matchesContainer.classList.add('hidden');
+                defaultState.classList.add('hidden');
+
+                noResultTerm.textContent = `"${searchInput.value}"`;
+                noResultsState.classList.remove('hidden');
+                return;
+            }
+
+            noResultsState.classList.add('hidden');
+            defaultState.classList.add('hidden');
+            matchesContainer.classList.remove('hidden');
+
+            matches.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = "flex items-center justify-between p-4 rounded-xl glass-card transition-all cursor-pointer select-none focus:outline-none focus:ring-1 focus:ring-indigo-400";
+                card.setAttribute('role', 'option');
+                card.setAttribute('tabindex', '0');
+                card.setAttribute('data-index', index);
+                card.setAttribute('data-word', item.word);
+
+                // Priority Indicator Badges style classes
+                let badgeHTML = '';
+                if (item.type === 'prefix') {
+                    badgeHTML = `<span class="px-2 py-0.5 text-[10px] uppercase tracking-wider font-extrabold rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">Prefix Match</span>`;
+                } else if (item.type === 'substring') {
+                    badgeHTML = `<span class="px-2 py-0.5 text-[10px] uppercase tracking-wider font-extrabold rounded-md bg-teal-500/10 text-teal-300 border border-teal-500/20">Substring</span>`;
+                } else if (item.type === 'typo') {
+                    badgeHTML = `<span class="px-2 py-0.5 text-[10px] uppercase tracking-wider font-extrabold rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/20">Edit Distance 1</span>`;
+                }
+
+                card.innerHTML = `
+                    <div class="flex items-center space-x-3 min-w-0">
+                        <div class="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-slate-300 shrink-0">
+                            <i class="bi bi-file-earmark-text"></i>
+                        </div>
+                        <span class="text-sm font-semibold text-white truncate text-slate-100">
+                            ${highlightMatch(item.word, query)}
+                        </span>
+                    </div>
+                    <div class="flex items-center space-x-3 shrink-0">
+                        ${badgeHTML}
+                        <button class="text-indigo-400 hover:text-indigo-300 text-xs font-bold transition-all px-2 py-1 bg-white/5 rounded border border-white/5 flex items-center space-x-1" onclick="selectResult('${escapeHTML(item.word)}')">
+                            <span>Use</span>
+                            <i class="bi bi-chevron-right text-[10px]"></i>
+                        </button>
+                    </div>
+                `;
+
+                // Add selection action click listeners
+                card.addEventListener('click', () => {
+                    selectResult(item.word);
+                });
+
+                matchesContainer.appendChild(card);
+            });
+        }
+
+        /**
+         * Select correction or search result to update main Input
+         */
+        function selectResult(word) {
+            searchInput.value = word;
+            searchInput.focus();
+            executeSmartSearch();
+        }
+
+        /**
+         * Preset Demo loaders
+         */
+        function loadPreset(val) {
+            searchInput.value = val;
+            executeSmartSearch();
+            searchInput.focus();
+        }
+
+        /**
+         * Clear main Search input and state
+         */
+        function clearSearch() {
+            searchInput.value = '';
+            executeSmartSearch();
+            searchInput.focus();
+        }
+
+        // ----------------------------------------------------
+        // Event Listeners & Interactive User Experience
+        // ----------------------------------------------------
+
+        // Bind Live Inputs & Key Events
+        searchInput.addEventListener('input', () => {
+            executeSmartSearch();
+        });
+
+        // Pasting inside input triggers search immediately
+        searchInput.addEventListener('paste', () => {
+            setTimeout(executeSmartSearch, 0);
+        });
+
+        // Clear button trigger click
+        clearSearchBtn.addEventListener('click', clearSearch);
+
+        // Quick add from search result "No Result State" button
+        quickAddNoResultBtn.addEventListener('click', () => {
+            const rawWord = searchInput.value.trim();
+            if (rawWord) {
+                dictionarySet.add(rawWord);
+                updateDictionaryUI();
+                executeSmartSearch();
+            }
+        });
+
+        // Correction confirmation button click
+        suggestionBtn.addEventListener('click', () => {
+            if (activeSuggestion) {
+                selectResult(activeSuggestion);
+            }
+        });
+
+        // Add custom word dictionary form submit handler
+        addWordForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const word = newWordInput.value.trim();
+            if (word) {
+                // Push and format word clean
+                const capitalizedWord = word.charAt(0).toUpperCase() + word.slice(1);
+                dictionarySet.add(capitalizedWord);
+                newWordInput.value = '';
+                updateDictionaryUI();
+                executeSmartSearch();
+            }
+        });
+
+        // Accessibility & Keyboard Navigation Handling
+        document.addEventListener('keydown', (e) => {
+            const resultsCards = matchesContainer.querySelectorAll('[role="option"]');
+
+            // Escape clears search
+            if (e.key === 'Escape' && document.activeElement === searchInput) {
+                clearSearch();
+            }
+
+            // Keyboard ArrowDown navigates Results Card Lists
+            if (e.key === 'ArrowDown') {
+                if (resultsCards.length > 0) {
+                    e.preventDefault();
+                    selectedResultIndex = (selectedResultIndex + 1) % resultsCards.length;
+                    resultsCards[selectedResultIndex].focus();
+                }
+            }
+
+            // Keyboard ArrowUp navigates Results Card Lists
+            if (e.key === 'ArrowUp') {
+                if (resultsCards.length > 0) {
+                    e.preventDefault();
+                    selectedResultIndex = (selectedResultIndex - 1 + resultsCards.length) % resultsCards.length;
+                    resultsCards[selectedResultIndex].focus();
+                }
+            }
+
+            // Enter key selects suggestion or focused results item
+            if (e.key === 'Enter') {
+                if (document.activeElement.getAttribute('role') === 'option') {
+                    e.preventDefault();
+                    const word = document.activeElement.getAttribute('data-word');
+                    selectResult(word);
+                } else if (document.activeElement === searchInput && activeSuggestion) {
+                    // Fast action correction helper (Accepts correction with Enter inside active search input)
+                    e.preventDefault();
+                    selectResult(activeSuggestion);
+                }
+            }
+        });
+
+        // Initialize Default dictionary items on page startup
+        window.addEventListener('DOMContentLoaded', () => {
+            updateDictionaryUI();
+            executeSmartSearch();
+        });
+
+        // ======================================================
+        // AUTHENTICATION MODULE (front-end simulation only)
+        // Providers: Google (mock OAuth) & Phone Number + OTP
+        // ======================================================
+        (function authModule() {
+            const GOOGLE_DEMO_NAMES = [
+                { name: 'Aarav Sharma', email: 'aarav.sharma@gmail.com' },
+                { name: 'Diya Patel', email: 'diya.patel@gmail.com' },
+                { name: 'Rohan Iyer', email: 'rohan.iyer@gmail.com' }
+            ];
+
+            const authState = { loggedIn: false, name: null, detail: null, method: null };
+
+            // Trigger + profile elements
+            const signInTriggerBtn = document.getElementById('signInTriggerBtn');
+            const userProfileArea = document.getElementById('userProfileArea');
+            const userAvatarBtn = document.getElementById('userAvatarBtn');
+            const userAvatarBadge = document.getElementById('userAvatarBadge');
+            const userNameLabel = document.getElementById('userNameLabel');
+            const userMethodLabel = document.getElementById('userMethodLabel');
+            const userDropdown = document.getElementById('userDropdown');
+            const dropdownName = document.getElementById('dropdownName');
+            const dropdownDetail = document.getElementById('dropdownDetail');
+            const logoutBtn = document.getElementById('logoutBtn');
+
+            // Modal elements
+            const authOverlay = document.getElementById('authOverlay');
+            const authModal = document.getElementById('authModal');
+            const closeAuthBtn = document.getElementById('closeAuthBtn');
+
+            const stepChoose = document.getElementById('authStepChoose');
+            const stepPhone = document.getElementById('authStepPhone');
+            const stepOtp = document.getElementById('authStepOtp');
+            const stepSuccess = document.getElementById('authStepSuccess');
+            const successSubtext = document.getElementById('successSubtext');
+
+            const googleAuthBtn = document.getElementById('googleAuthBtn');
+            const googleAuthLabel = document.getElementById('googleAuthLabel');
+            const googleSpinner = document.getElementById('googleSpinner');
+
+            const phoneAuthBtn = document.getElementById('phoneAuthBtn');
+            const backToChooseBtn = document.getElementById('backToChooseBtn');
+            const phoneNumberInput = document.getElementById('phoneNumberInput');
+            const phoneError = document.getElementById('phoneError');
+            const sendOtpBtn = document.getElementById('sendOtpBtn');
+
+            const backToPhoneBtn = document.getElementById('backToPhoneBtn');
+            const otpPhoneDisplay = document.getElementById('otpPhoneDisplay');
+            const otpBoxesWrap = document.getElementById('otpBoxes');
+            const otpBoxes = Array.from(otpBoxesWrap.querySelectorAll('.otp-box'));
+            const otpError = document.getElementById('otpError');
+            const verifyOtpBtn = document.getElementById('verifyOtpBtn');
+            const verifyOtpLabel = document.getElementById('verifyOtpLabel');
+            const verifySpinner = document.getElementById('verifySpinner');
+            const resendOtpBtn = document.getElementById('resendOtpBtn');
+            const resendCounter = document.getElementById('resendCounter');
+
+            const toastContainer = document.getElementById('toastContainer');
+
+            let resendTimer = null;
+            let currentPhoneNumber = '';
+
+            // ---------- Toast helper ----------
+            function showToast(message, icon = 'bi-check-circle-fill', accent = 'emerald') {
+                const toast = document.createElement('div');
+                toast.className = `toast-in pointer-events-auto mb-2 flex items-center gap-2 px-4 py-2.5 rounded-xl glass-panel-heavy border border-${accent}-500/30 shadow-xl text-xs font-semibold text-white`;
+                toast.innerHTML = `<i class="bi ${icon} text-${accent}-400"></i><span>${escapeHTML(message)}</span>`;
+                toastContainer.appendChild(toast);
+                setTimeout(() => {
+                    toast.classList.remove('toast-in');
+                    toast.classList.add('toast-out');
+                    setTimeout(() => toast.remove(), 250);
+                }, 2600);
+            }
+
+            // ---------- Modal open / close / step switching ----------
+            function openAuthModal() {
+                resetAuthSteps();
+                authOverlay.classList.remove('hidden');
+                authModal.classList.remove('modal-in');
+                void authModal.offsetWidth; // restart animation
+                authModal.classList.add('modal-in');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeAuthModal() {
+                authOverlay.classList.add('hidden');
+                document.body.style.overflow = '';
+                clearInterval(resendTimer);
+            }
+
+            function resetAuthSteps() {
+                [stepChoose, stepPhone, stepOtp, stepSuccess].forEach(s => s.classList.add('hidden'));
+                stepChoose.classList.remove('hidden');
+                phoneNumberInput.value = '';
+                phoneError.classList.add('hidden');
+                otpBoxes.forEach(b => { b.value = ''; b.classList.remove('filled'); });
+                otpError.classList.add('hidden');
+                googleAuthLabel.textContent = 'Continue with Google';
+                googleSpinner.classList.add('hidden');
+                googleAuthBtn.disabled = false;
+                verifyOtpLabel.textContent = 'Verify & Continue';
+                verifySpinner.classList.add('hidden');
+                verifyOtpBtn.disabled = false;
+            }
+
+            function goToStep(step) {
+                [stepChoose, stepPhone, stepOtp, stepSuccess].forEach(s => s.classList.add('hidden'));
+                step.classList.remove('hidden');
+            }
+
+            // ---------- Google mock sign-in ----------
+            googleAuthBtn.addEventListener('click', () => {
+                googleAuthBtn.disabled = true;
+                googleAuthLabel.textContent = 'Signing in…';
+                googleSpinner.classList.remove('hidden');
+
+                setTimeout(() => {
+                    const demo = GOOGLE_DEMO_NAMES[Math.floor(Math.random() * GOOGLE_DEMO_NAMES.length)];
+                    finishLogin({ name: demo.name, detail: demo.email, method: 'Google' });
+                }, 1100);
+            });
+
+            // ---------- Phone step ----------
+            phoneAuthBtn.addEventListener('click', () => goToStep(stepPhone));
+            backToChooseBtn.addEventListener('click', () => goToStep(stepChoose));
+            backToPhoneBtn.addEventListener('click', () => {
+                clearInterval(resendTimer);
+                goToStep(stepPhone);
+            });
+
+            phoneNumberInput.addEventListener('input', () => {
+                phoneNumberInput.value = phoneNumberInput.value.replace(/\D/g, '').slice(0, 10);
+                phoneError.classList.add('hidden');
+            });
+
+            sendOtpBtn.addEventListener('click', () => {
+                const digits = phoneNumberInput.value.trim();
+                if (digits.length !== 10) {
+                    phoneError.classList.remove('hidden');
+                    phoneNumberInput.parentElement.classList.add('shake');
+                    setTimeout(() => phoneNumberInput.parentElement.classList.remove('shake'), 500);
+                    return;
+                }
+                currentPhoneNumber = digits;
+                otpPhoneDisplay.textContent = `+91 ${digits.slice(0, 5)}${digits.slice(5)}`.replace(digits.slice(5), 'XXXXX');
+                otpPhoneDisplay.textContent = `+91 ${digits.slice(0, 2)}XXXXXX${digits.slice(-2)}`;
+                goToStep(stepOtp);
+                otpBoxes.forEach(b => { b.value = ''; b.classList.remove('filled'); });
+                otpBoxes[0].focus();
+                startResendTimer();
+                showToast(`Code sent to +91 ${digits.slice(0, 2)}XXXXXX${digits.slice(-2)}`, 'bi-send-fill', 'teal');
+            });
+
+            function startResendTimer() {
+                let seconds = 30;
+                resendCounter.textContent = seconds;
+                resendOtpBtn.disabled = true;
+                clearInterval(resendTimer);
+                resendTimer = setInterval(() => {
+                    seconds -= 1;
+                    resendCounter.textContent = seconds;
+                    if (seconds <= 0) {
+                        clearInterval(resendTimer);
+                        resendOtpBtn.disabled = false;
+                        resendOtpBtn.innerHTML = 'Resend code';
+                    }
+                }, 1000);
+            }
+
+            resendOtpBtn.addEventListener('click', () => {
+                if (resendOtpBtn.disabled) return;
+                resendOtpBtn.innerHTML = 'Resend in <span id="resendCounter">30</span>s';
+                startResendTimer();
+                showToast('New code sent', 'bi-arrow-repeat', 'teal');
+            });
+
+            // ---------- OTP box behavior ----------
+            otpBoxes.forEach((box, idx) => {
+                box.addEventListener('input', () => {
+                    box.value = box.value.replace(/\D/g, '').slice(0, 1);
+                    box.classList.toggle('filled', box.value.length === 1);
+                    otpError.classList.add('hidden');
+                    if (box.value && idx < otpBoxes.length - 1) {
+                        otpBoxes[idx + 1].focus();
+                    }
+                });
+                box.addEventListener('keydown', (e) => {
+                    if (e.key === 'Backspace' && !box.value && idx > 0) {
+                        otpBoxes[idx - 1].focus();
+                    }
+                    if (e.key === 'Enter') {
+                        verifyOtpBtn.click();
+                    }
+                });
+                box.addEventListener('paste', (e) => {
+                    e.preventDefault();
+                    const paste = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+                    paste.split('').forEach((ch, i) => {
+                        if (otpBoxes[i]) {
+                            otpBoxes[i].value = ch;
+                            otpBoxes[i].classList.add('filled');
+                        }
+                    });
+                    if (paste.length > 0) otpBoxes[Math.min(paste.length, otpBoxes.length - 1)].focus();
+                });
+            });
+
+            verifyOtpBtn.addEventListener('click', () => {
+                const code = otpBoxes.map(b => b.value).join('');
+                if (code.length !== 6) {
+                    otpError.classList.remove('hidden');
+                    otpBoxesWrap.classList.add('shake');
+                    setTimeout(() => otpBoxesWrap.classList.remove('shake'), 500);
+                    return;
+                }
+                verifyOtpBtn.disabled = true;
+                verifyOtpLabel.textContent = 'Verifying…';
+                verifySpinner.classList.remove('hidden');
+
+                setTimeout(() => {
+                    const masked = `+91 ${currentPhoneNumber.slice(0, 2)}XXXXXX${currentPhoneNumber.slice(-2)}`;
+                    finishLogin({ name: `User ${currentPhoneNumber.slice(-4)}`, detail: masked, method: 'Phone' });
+                }, 900);
+            });
+
+            // ---------- Shared success + login completion ----------
+            function initials(name) {
+                return name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+            }
+
+            function finishLogin({ name, detail, method }) {
+                authState.loggedIn = true;
+                authState.name = name;
+                authState.detail = detail;
+                authState.method = method;
+
+                successSubtext.textContent = `Signed in as ${name} via ${method}.`;
+                goToStep(stepSuccess);
+
+                setTimeout(() => {
+                    closeAuthModal();
+                    renderAuthUI();
+                    showToast(`Welcome, ${name.split(' ')[0]}!`, 'bi-person-check-fill', 'emerald');
+                }, 1000);
+            }
+
+            function renderAuthUI() {
+                if (authState.loggedIn) {
+                    signInTriggerBtn.classList.add('hidden');
+                    userProfileArea.classList.remove('hidden');
+                    userProfileArea.classList.add('avatar-pop');
+                    userAvatarBadge.textContent = initials(authState.name);
+                    userNameLabel.textContent = authState.name.split(' ')[0];
+                    userMethodLabel.textContent = `via ${authState.method}`;
+                    dropdownName.textContent = authState.name;
+                    dropdownDetail.textContent = authState.detail;
+                } else {
+                    signInTriggerBtn.classList.remove('hidden');
+                    userProfileArea.classList.add('hidden');
+                    userDropdown.classList.add('hidden');
+                }
+            }
+
+            // ---------- Dropdown + logout ----------
+            userAvatarBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isHidden = userDropdown.classList.contains('hidden');
+                if (isHidden) {
+                    userDropdown.classList.remove('hidden');
+                    userDropdown.classList.remove('dropdown-open');
+                    void userDropdown.offsetWidth;
+                    userDropdown.classList.add('dropdown-open');
+                } else {
+                    userDropdown.classList.add('hidden');
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!userDropdown.classList.contains('hidden') && !userDropdown.contains(e.target) && e.target !== userAvatarBtn) {
+                    userDropdown.classList.add('hidden');
+                }
+            });
+
+            logoutBtn.addEventListener('click', () => {
+                authState.loggedIn = false;
+                authState.name = null;
+                authState.detail = null;
+                authState.method = null;
+                userDropdown.classList.add('hidden');
+                renderAuthUI();
+                showToast('Signed out', 'bi-box-arrow-right', 'rose');
+            });
+
+            // ---------- Trigger + close bindings ----------
+            signInTriggerBtn.addEventListener('click', openAuthModal);
+            closeAuthBtn.addEventListener('click', closeAuthModal);
+            authOverlay.addEventListener('click', (e) => {
+                if (e.target === authOverlay) closeAuthModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !authOverlay.classList.contains('hidden')) {
+                    closeAuthModal();
+                }
+            });
+
+            renderAuthUI();
+        })();
+    </script>
+</body>
+</html>
